@@ -1,0 +1,12 @@
+build/
+build-asan/
+cmake-build-*/
+.DS_Store
+*.o
+*.obj
+*.exe
+*.out
+*.log
+*.swp
+.vscode/
+.idea/
