@@ -15,11 +15,13 @@
 #include <cassert>
 #include <cstdio>
 #include <fstream>
+#include <functional>
 #include <iostream>
 #include <memory>
 #include <sstream>
 #include <string>
 #include <type_traits>
+#include <utility>
 #include <vector>
 
 namespace {
@@ -234,6 +236,87 @@ void testHashObekAgacAlgoritmalar() {
     assert((sayilar == std::vector<int>{1, 2, 3, 4, 5}));
 }
 
+void testSablonKapEkSinirDurumlari() {
+    using namespace depo;
+
+    // HashTablosu: mevcut anahtarı güncelleme, olmayan anahtarı silme ve temizle()
+    HashTablosu<std::string, int> tablo(4);
+    tablo.ekle("8690001", 10);
+    tablo.ekle("8690001", 25); // Üzerine yazmalı, boyut artmamalı
+    assert(tablo.boyut() == 1);
+    assert(tablo.bul("8690001") != nullptr && *tablo.bul("8690001") == 25);
+    assert(!tablo.sil("YOK"));
+
+    tablo.temizle();
+    assert(tablo.bosMu());
+    assert(tablo.boyut() == 0);
+    assert(!tablo.varMi("8690001"));
+    tablo.ekle("8690002", 50);
+    assert(tablo.boyut() == 1 && *tablo.bul("8690002") == 50);
+
+    // Obek: boş öbekte istisna + özel karşılaştırıcı ile min-heap + temizle()
+    Obek<int> bosObek;
+    bool tepeHatasi = false;
+    try {
+        (void)bosObek.tepe();
+    } catch (const GecersizVeri&) {
+        tepeHatasi = true;
+    }
+    assert(tepeHatasi);
+
+    bool cikarHatasi = false;
+    try {
+        bosObek.cikar();
+    } catch (const GecersizVeri&) {
+        cikarHatasi = true;
+    }
+    assert(cikarHatasi);
+
+    Obek<int, std::greater<int>> minObek;
+    for (int deger : {12, 3, 19, 7, 3}) {
+        minObek.ekle(deger);
+    }
+    assert(minObek.tepe() == 3);
+    minObek.cikar();
+    assert(minObek.tepe() == 3);
+    minObek.cikar();
+    assert(minObek.tepe() == 7);
+    minObek.temizle();
+    assert(minObek.bosMu());
+
+    // IkiliAramaAgaci: boş ağaç, tek eleman ve temizle() sonrası yeniden kullanım
+    IkiliAramaAgaci<int> agac;
+    assert(agac.siraliListe().empty());
+    agac.ekle(42);
+    assert(agac.boyut() == 1);
+    assert((agac.siraliListe() == std::vector<int>{42}));
+    agac.temizle();
+    assert(agac.bosMu());
+    agac.ekle(30);
+    agac.ekle(10);
+    agac.ekle(20);
+    assert((agac.siraliListe() == std::vector<int>{10, 20, 30}));
+
+    // Algoritmalar: tek elemanlı dizi ve sirala() kararlılık (stability) testi
+    std::vector<int> tek{99};
+    sirala(tek, [](int a, int b) { return a < b; });
+    assert((tek == std::vector<int>{99}));
+
+    std::vector<std::pair<int, std::string>> kayitlar{
+        {20, "ilk"},
+        {10, "en_kucuk"},
+        {20, "ikinci"},
+        {20, "ucuncu"},
+    };
+    sirala(kayitlar, [](const auto& a, const auto& b) {
+        return a.first < b.first;
+    });
+    assert(kayitlar[0].second == "en_kucuk");
+    assert(kayitlar[1].second == "ilk");
+    assert(kayitlar[2].second == "ikinci");
+    assert(kayitlar[3].second == "ucuncu");
+}
+
 void testDepoSenaryolariVeGucluGaranti() {
     using namespace depo;
 
@@ -389,6 +472,7 @@ int main() {
     testUrunHiyerarsisi();
     testYiginVeKuyruk();
     testHashObekAgacAlgoritmalar();
+    testSablonKapEkSinirDurumlari();
     testDepoSenaryolariVeGucluGaranti();
     testDosyaKaydetYukle();
 
