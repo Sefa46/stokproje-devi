@@ -72,7 +72,7 @@ void menuYazdir(const depo::Tarih& bugun) {
               << "1) Ürün ekle        2) Listele          3) Stok giriş      4) Stok çıkış\n"
               << "5) Son hareketi geri al  6) Sipariş ver 7) Sipariş teslim al\n"
               << "8) Raporlar         9) Örnek veri yükle 10) Dosyaya kaydet 11) Dosyadan yükle\n"
-              << "12) Tarihi değiştir 0) Çıkış\n";
+              << "12) Tarihi değiştir 13) Barkod ile ara  0) Çıkış\n";
 }
 
 void urunEkleAkisi(depo::Depo& depo) {
@@ -112,6 +112,22 @@ void urunleriListele(const depo::Depo& depo) {
     for (const auto& u : depo.urunler()) {
         std::cout << *u << '\n';
     }
+}
+
+void urunAraAkisi(const depo::Depo& depo) {
+    std::string barkod = satirOku("Aranacak barkod: ");
+    const depo::Urun* urun = depo.bul(barkod);
+    if (!urun) {
+        std::cout << "Barkod bulunamadı: " << barkod << '\n';
+        return;
+    }
+
+    std::cout << *urun << '\n'
+              << "  KDV oranı       : %" << urun->kdvYuzde() << '\n'
+              << "  KDV dahil fiyat : " << urun->kdvDahilFiyat() << '\n'
+              << "  Satış durumu    : "
+              << (urun->satilabilirMi(depo.bugun()) ? "Satılabilir" : "Satılamaz")
+              << '\n';
 }
 
 void raporlariGoster(const depo::Depo& depo) {
@@ -282,8 +298,11 @@ int main() {
                     std::cout << "Tarih güncellendi: " << depo.bugun() << '\n';
                     break;
                 }
+                case 13:
+                    urunAraAkisi(depo);
+                    break;
                 default:
-                    std::cout << "Geçersiz seçim. Lütfen 0-12 arası bir sayı girin.\n";
+                    std::cout << "Geçersiz seçim. Lütfen 0-13 arası bir sayı girin.\n";
                     break;
             }
         } catch (const depo::DepoHatasi& hata) {
